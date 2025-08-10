@@ -1,0 +1,42 @@
+# Logs directory
+logs/
+
+# IntelliJ IDEA (complete directory)
+.idea/
+
+# Maven target directories for all modules
+**/target/
+
+# Additional common ignores for Java/Spring Boot projects
+*.log
+*.tmp
+*.temp
+application-*.yml
+application-*.yaml
+application-*.properties
+*.pid
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
