@@ -2,11 +2,11 @@ package com.huanf.domain.entity;
 
 import java.util.Date;
 
-import java.io.Serializable;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.huanf.base.enums.CourseEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 /**
  * 课程基本信息(CourseBase)表实体类
@@ -54,7 +54,11 @@ public class CourseBase  {
     //更新人
     private String changePeople;
     //审核状态
-    private String auditStatus;
+    private CourseEnum auditStatus;
     //课程发布状态 未发布  已发布 下线
-    private String status;
+    private CourseEnum status;
+
+    //课程是否需要收费。下面这个注解表示charge字段在course_base表不存在
+    @TableField(exist = false)
+    private CourseEnum charge;
 }

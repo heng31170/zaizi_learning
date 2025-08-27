@@ -1,11 +1,11 @@
 package com.huanf.domain.entity;
 
-
-import java.io.Serializable;
+import com.huanf.base.config.EnumConverter;
+import com.huanf.base.enums.CourseEnum;
+import com.huanf.domain.dto.AddCourseDto;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 /**
  * 课程营销信息(CourseMarket)表实体类
@@ -23,11 +23,11 @@ public class CourseMarket  {
     private Long id;
 
     //收费规则，对应数据字典
-    private String charge;
+    private CourseEnum charge;
     //现价
-    private Object price;
+    private Float price;
     //原价
-    private Object originalPrice;
+    private Float originalPrice;
     //咨询qq
     private String qq;
     //微信
@@ -36,4 +36,9 @@ public class CourseMarket  {
     private String phone;
     //有效期天数
     private Integer validDays;
+
+    //由于charge字段，前端传过来的charge不是枚举值(例如FEE_NO)，而是code，我们要往数据库存code，而不是存枚举值
+    public CourseMarket(AddCourseDto courseDto) {
+        this.charge = new EnumConverter().convert(courseDto.getCharge());
+    }
 }
