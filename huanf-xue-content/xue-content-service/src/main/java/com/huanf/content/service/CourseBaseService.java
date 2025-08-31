@@ -5,9 +5,9 @@ import com.huanf.base.model.PageParams;
 import com.huanf.base.model.PageResult;
 import com.huanf.domain.dto.AddCourseDto;
 import com.huanf.domain.dto.CourseBaseInfoDto;
+import com.huanf.domain.dto.EditCourseDto;
 import com.huanf.domain.dto.QueryCourseParamsDto;
 import com.huanf.domain.entity.CourseBase;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 课程基本信息(CourseBase)表服务接口
@@ -25,12 +25,26 @@ public interface CourseBaseService extends IService<CourseBase> {
     PageResult<CourseBase> queryCourseBaseList(PageParams pageParams, QueryCourseParamsDto dto);
 
     /**
-     * 课程新增
-     * @param companyId
-     * @param dto
+     * 添加课程的基本信息
+     * @param companyId 机构ID
+     * @param addCourseDto
      * @return
      */
-    @Transactional
-    CourseBaseInfoDto createCourseBase(Long companyId, AddCourseDto dto);
+    CourseBaseInfoDto createCourseBase(Long companyId, AddCourseDto addCourseDto);
+
+    /**
+     * 根据课程id查询课程信息
+     * @param courseId 课程id
+     * @return 课程详细信息
+     */
+    CourseBaseInfoDto getCourseBaseInfo(Long courseId);
+
+    /**
+     * 修改课程
+     * @param companyId 机构id
+     * @param editCourseDto 修改课程信息
+     * @return 课程详细信息
+     */
+    CourseBaseInfoDto updateCourseBase(Long companyId, EditCourseDto editCourseDto);
 
 }

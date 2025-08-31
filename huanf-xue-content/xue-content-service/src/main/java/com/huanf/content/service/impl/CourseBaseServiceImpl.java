@@ -3,6 +3,7 @@ package com.huanf.content.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.huanf.base.constants.SystemConstant;
 import com.huanf.base.enums.CourseEnum;
 import com.huanf.base.exception.SystemException;
 import com.huanf.base.model.PageParams;
@@ -13,8 +14,10 @@ import com.huanf.content.mapper.CourseMarketMapper;
 import com.huanf.content.service.CourseBaseService;
 import com.huanf.domain.dto.AddCourseDto;
 import com.huanf.domain.dto.CourseBaseInfoDto;
+import com.huanf.domain.dto.EditCourseDto;
 import com.huanf.domain.dto.QueryCourseParamsDto;
 import com.huanf.domain.entity.CourseBase;
+import com.huanf.domain.entity.CourseCategory;
 import com.huanf.domain.entity.CourseMarket;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
@@ -68,7 +71,6 @@ public class CourseBaseServiceImpl extends ServiceImpl<CourseBaseMapper, CourseB
         PageResult<CourseBase> courseBasePageResult = new PageResult<>(items,total,pageParams.getPageNo(), pageParams.getPageSize());
         return courseBasePageResult;
     }
-
 
     //----------------------------------------课程新增------------------------------------------
 
@@ -158,6 +160,72 @@ public class CourseBaseServiceImpl extends ServiceImpl<CourseBaseMapper, CourseB
             int i = marketMapper.updateById(courseMarket);
             return i;
         }
+    }
+
+    //---------------------------------根据课程id查询课程信息--------------------------------------
+
+    @Override
+    public CourseBaseInfoDto getCourseBaseInfo(Long courseId) {
+        //查询课程信息
+        CourseBase courseBase = baseMapper.selectById(courseId);
+        if(courseBase == null){
+            return null;
+        }
+        //查询营销信息
+        CourseMarket courseMarket = marketMapper.selectById(courseId);
+        //要返回的对象
+        CourseBaseInfoDto courseBaseInfoDto = new CourseBaseInfoDto();
+        BeanUtils.copyProperties(courseBase,courseBaseInfoDto);
+        if(courseMarket != null){
+            BeanUtils.copyProperties(courseMarket,courseBaseInfoDto);
+        }
+        //查询分类名称
+        CourseCategory courseCategoryBySt = categoryMapper.selectById(courseBase.getSt());
+        courseBaseInfoDto.setSt(courseCategoryBySt.getName());
+        CourseCategory courseCategoryByMt = categoryMapper.selectById(courseBase.getMt());
+        courseBaseInfoDto.setMt(courseCategoryByMt.getName());
+
+        return courseBaseInfoDto;
+    }
+
+    //----------------------------------------课程修改------------------------------------------
+
+    @Override
+    public CourseBaseInfoDto updateCourseBase(Long companyId, EditCourseDto editCourseDto) {
+
+        //拿到课程id
+        Long courseId = editCourseDto.getId();
+        //查询课程信息
+        CourseBase courseBase = baseMapper.selectById(courseId);
+        if(courseBase == null){
+            SystemException.cast("课程不存在");
+        }
+
+        //数据合法性校验
+        if(!companyId.equals(courseBase.getCompanyId())){
+            SystemException.cast("本机构只能修改本机构的课程");
+        }
+
+        //封装数据
+        BeanUtils.copyProperties(editCourseDto,courseBase);
+        //修改时间
+        courseBase.setChangeDate(new Date());
+
+        //更新数据库
+        int i = baseMapper.updateById(courseBase);
+        if(i<=0){
+            SystemException.cast("修改课程失败");
+        }
+
+        //更新营销表的信息
+        CourseMarket courseMarketNew = new CourseMarket(editCourseDto);
+        BeanUtils.copyProperties(editCourseDto,courseMarketNew);
+        courseMarketNew.setId(courseId);
+        saveCourseMarket(courseMarketNew);
+
+        //返回修改后的课程信息
+        CourseBaseInfoDto courseBaseInfo = getCourseBaseInfo(courseId);
+        return courseBaseInfo;
     }
 
 }

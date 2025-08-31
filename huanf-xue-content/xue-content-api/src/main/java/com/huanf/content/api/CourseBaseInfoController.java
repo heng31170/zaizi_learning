@@ -5,16 +5,19 @@ import com.huanf.base.model.PageResult;
 import com.huanf.content.service.CourseBaseService;
 import com.huanf.domain.dto.AddCourseDto;
 import com.huanf.domain.dto.CourseBaseInfoDto;
+import com.huanf.domain.dto.EditCourseDto;
 import com.huanf.domain.dto.QueryCourseParamsDto;
 import com.huanf.domain.entity.CourseBase;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-
 
 /**
  * @author: 35238
@@ -43,6 +46,22 @@ public class CourseBaseInfoController {
         Long companyId = 1232141425L;
         CourseBaseInfoDto courseBase = courseBaseService.createCourseBase(companyId, addCourseDto);
         return courseBase;
+    }
+
+    @ApiOperation("根据课程id查询接口")
+    @GetMapping("/course/{courseId}")
+    public CourseBaseInfoDto getCourseBaseById(@PathVariable Long courseId){
+        CourseBaseInfoDto courseBaseInfo = courseBaseService.getCourseBaseInfo(courseId);
+        return courseBaseInfo;
+    }
+
+    @ApiOperation("修改课程")
+    @PutMapping("/course")
+    public CourseBaseInfoDto modifyCourseBase(@RequestBody @Validated EditCourseDto editCourseDto){
+        //机构id，先硬编码，后续写机构端的时候会回来解决这个硬编码
+        Long companyId = 1232141425L;
+        CourseBaseInfoDto courseBaseInfoDto = courseBaseService.updateCourseBase(companyId, editCourseDto);
+        return courseBaseInfoDto;
     }
 
 }
