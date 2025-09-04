@@ -11,6 +11,16 @@ spring:
   application:
     # 服务名
     name: content-api
+
+  # 将 xue-content-api 模块 即 content-api 服务注册到 nacos
+  cloud:
+    nacos:
+      server-addr: localhost:8848
+      discovery:
+        namespace: dev
+        # 在同一个 group 的服务才能相互调用
+        group: springboot-xue-project
+
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/xue_content?characterEncoding=utf-8&serverTimezone=Asia/Shanghai

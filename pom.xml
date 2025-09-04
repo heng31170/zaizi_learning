@@ -15,6 +15,8 @@
         <module>huanf-xue-content</module>
 
         <module>huanf-xue-system</module>
+        <module>huanf-xue-gateway</module>
+        <module>huanf-xue-media</module>
 
     </modules>
 
