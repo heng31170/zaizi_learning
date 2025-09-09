@@ -1,12 +1,12 @@
 package com.huanf.content.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.huanf.base.exception.SystemException;
 import com.huanf.content.mapper.TeachplanMapper;
 import com.huanf.content.mapper.TeachplanMediaMapper;
 import com.huanf.content.service.TeachplanService;
+import com.huanf.domain.dto.BindTeachplanMediaDto;
 import com.huanf.domain.dto.SaveTeachplanDto;
 import com.huanf.domain.dto.TeachplanDto;
 import com.huanf.domain.entity.Teachplan;
@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -192,6 +193,44 @@ public class TeachplanServiceImpl extends ServiceImpl<TeachplanMapper, Teachplan
 
         teachplanMapper.updateById(Orign);
         teachplanMapper.updateById(target);
+    }
+
+    //--------------------------------------课程绑定视频---------------------------------------
+
+    @Autowired
+    private TeachplanMediaMapper mediaMapper;
+
+    /**
+     * 教学计划绑定媒资
+     * @param bindTeachplanMediaDto
+     * @return
+     */
+    @Override
+    @Transactional
+    public TeachplanMedia associationMedia(BindTeachplanMediaDto bindTeachplanMediaDto) {
+        Long teachplanId = bindTeachplanMediaDto.getTeachplanId();
+        Teachplan teachplan = teachplanMapper.selectById(teachplanId);
+        if(teachplan==null){
+            SystemException.cast("课程计划不存在");
+        }
+        Integer grade = teachplan.getGrade();
+        if(grade!=2){
+            SystemException.cast("只允许第二级教学计划绑定媒资文件");
+        }
+        Long courseId = teachplan.getCourseId();
+
+        //先删除原来该教学计划绑定的媒资
+        mediaMapper.delete(new LambdaQueryWrapper<TeachplanMedia>().eq(TeachplanMedia::getTeachplanId,teachplanId));
+
+        //再添加教学计划与媒资的绑定关系
+        TeachplanMedia teachplanMedia = new TeachplanMedia();
+        teachplanMedia.setCourseId(courseId);
+        teachplanMedia.setTeachplanId(teachplanId);
+        teachplanMedia.setMediaFilename(bindTeachplanMediaDto.getFileName());
+        teachplanMedia.setMediaId(bindTeachplanMediaDto.getMediaId());
+        teachplanMedia.setCreateDate(new Date());
+        mediaMapper.insert(teachplanMedia);
+        return teachplanMedia;
     }
 
 }

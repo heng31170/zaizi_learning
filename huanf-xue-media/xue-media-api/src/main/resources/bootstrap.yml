@@ -64,6 +64,8 @@ xxl:
     # 这行不能省略，不然注册到执行器时，会失败，注册不了
     accessToken: default_token
 
+videoprocess:
+  ffmpegpath: E:\chrome_download\ffmpeg-7.0.2-full_build\bin\ffmpeg.exe
 
 swagger:
   title: "学成在线"

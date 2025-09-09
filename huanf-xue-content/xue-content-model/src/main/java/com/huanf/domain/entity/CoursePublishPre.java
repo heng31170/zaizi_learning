@@ -3,6 +3,8 @@ package com.huanf.domain.entity;
 import java.util.Date;
 
 import java.io.Serializable;
+
+import com.baomidou.mybatisplus.annotation.IdType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -21,6 +23,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 @TableName("course_publish_pre")
 public class CoursePublishPre  {
     //主键@TableId
+    @TableId(type= IdType.INPUT)
     private Long id;
 
     //机构ID

@@ -27,6 +27,17 @@ spring:
     username: root
     password: 123456
 
+  freemarker:
+    enabled: true
+    cache: false #关闭模板缓存，方便测试
+    settings:
+      template_update_delay: 0
+    suffix: .html   #页面模板后缀名
+    charset: UTF-8
+    template-loader-path: classpath:/templates/ #页面模板位置(默认为 classpath:/templates/)
+    resources:
+      add-mappings: false #关闭项目中的静态资源映射(static、resources文件夹下的资源)
+
 mybatis-plus:
   # 如果你字段用了枚举，就要指定枚举所在的包，不然映射不到枚举字段
   type-enums-package: com.huanf.base.enums

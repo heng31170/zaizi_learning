@@ -16,7 +16,9 @@
 
         <module>huanf-xue-system</module>
         <module>huanf-xue-gateway</module>
+        <module>huanf-xue-sdk</module>
         <module>huanf-xue-media</module>
+
 
     </modules>
 

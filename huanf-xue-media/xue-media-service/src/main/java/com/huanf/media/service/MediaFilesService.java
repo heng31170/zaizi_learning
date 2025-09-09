@@ -9,6 +9,8 @@ import com.huanf.domain.dto.UploadFileParamsDto;
 import com.huanf.domain.dto.UploadFileResultDto;
 import com.huanf.domain.entity.MediaFiles;
 
+import java.io.File;
+
 /**
  * 媒资信息(MediaFiles)表服务接口
  *
@@ -16,6 +18,10 @@ import com.huanf.domain.entity.MediaFiles;
  * @since 2024-04-15 22:18:03
  */
 public interface MediaFilesService extends IService<MediaFiles> {
+
+    //根据媒资id查询文件信息
+    MediaFiles getFileById(String mediaId);
+
     /**
      * @description 媒资文件查询方法
      * @param pageParams 分页参数
@@ -74,4 +80,22 @@ public interface MediaFilesService extends IService<MediaFiles> {
      * @param uploadFileParamsDto 文件信息
      */
     RestResponse mergechunks(Long companyId, String fileMd5, int chunkTotal, UploadFileParamsDto uploadFileParamsDto);
+
+    /**
+     * 从minio下载文件
+     * @param bucket 桶
+     * @param objectName 对象名称
+     * @return 下载后的文件
+     */
+    File downloadFileFromMinIO(String bucket, String objectName);
+
+    /**
+     * 将文件上传到minio
+     * @param localFilePath 文件本地路径
+     * @param mimeType 媒体类型
+     * @param bucket 桶
+     * @param objectName 对象名
+     * @return
+     */
+    boolean addMediaFilesToMinIO(String localFilePath,String mimeType,String bucket, String objectName);
 }

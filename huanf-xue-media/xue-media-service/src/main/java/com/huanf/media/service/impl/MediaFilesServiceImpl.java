@@ -10,7 +10,9 @@ import com.huanf.base.model.PageResult;
 import com.huanf.base.model.RestResponse;
 import com.huanf.domain.dto.UploadFileParamsDto;
 import com.huanf.domain.dto.UploadFileResultDto;
+import com.huanf.domain.entity.MediaProcess;
 import com.huanf.media.mapper.MediaFilesMapper;
+import com.huanf.media.mapper.MediaProcessMapper;
 import com.huanf.media.service.MediaFilesService;
 import com.huanf.domain.dto.QueryMediaParamsDto;
 import com.huanf.domain.entity.MediaFiles;
@@ -54,6 +56,9 @@ public class MediaFilesServiceImpl extends ServiceImpl<MediaFilesMapper, MediaFi
     MediaFilesMapper mediaFilesMapper;
 
     @Autowired
+    MediaProcessMapper mediaProcessMapper;
+
+    @Autowired
     MinioClient minioClient;
 
     @Autowired
@@ -63,6 +68,14 @@ public class MediaFilesServiceImpl extends ServiceImpl<MediaFilesMapper, MediaFi
     //图片文件桶
     @Value("${minio.bucket.files}")
     private String bucket_mediafiles;
+
+
+    @Override
+    public MediaFiles getFileById(String mediaId) {
+        MediaFiles mediaFiles = mediaFilesMapper.selectById(mediaId);
+        return mediaFiles;
+    }
+
 
     @Override
     public PageResult<MediaFiles> queryMediaFiels(Long companyId, PageParams pageParams, QueryMediaParamsDto queryMediaParamsDto) {
@@ -126,7 +139,7 @@ public class MediaFilesServiceImpl extends ServiceImpl<MediaFilesMapper, MediaFi
         String folder = sdf.format(new Date()).replace("-", "/")+"/";//例如 2024/04/21/
         return folder;
     }
-    //获取文件的md5 类似id
+    //获取文件的md5
     private String getFileMd5(File file) {
         try (FileInputStream fileInputStream = new FileInputStream(file)) {
             String fileMd5 = DigestUtils.md5Hex(fileInputStream);
@@ -154,6 +167,7 @@ public class MediaFilesServiceImpl extends ServiceImpl<MediaFilesMapper, MediaFi
      * @param bucket  桶
      * @param objectName 对象名称
      */
+    @Override
     public boolean addMediaFilesToMinIO(String localFilePath,String mimeType,String bucket, String objectName) {
         try {
             UploadObjectArgs testbucket = UploadObjectArgs.builder()
@@ -202,6 +216,9 @@ public class MediaFilesServiceImpl extends ServiceImpl<MediaFilesMapper, MediaFi
                 SystemException.cast("保存文件信息失败");
             }
             System.out.println("上传成功");
+
+            //用户上传视频成功时，如果视频是avi格式，就把该视频的数据插入到media-process表，这条视频数据就表示待处理，也就是待处理的任务
+            addWaitingTask(mediaFiles);
 
         }
         return mediaFiles;
@@ -290,11 +307,7 @@ public class MediaFilesServiceImpl extends ServiceImpl<MediaFilesMapper, MediaFi
         //分块文件所在目录
         String chunkFileFolderPath = getChunkFileFolderPath(fileMd5);
         //找到所有的分块文件
-        List<ComposeSource> sources = Stream
-                .iterate(0, i -> ++i)
-                .limit(chunkTotal)
-                .map(i -> ComposeSource.builder().bucket(bucket_video).object(chunkFileFolderPath + i).build())
-                .collect(Collectors.toList());
+        List<ComposeSource> sources = Stream.iterate(0, i -> ++i).limit(chunkTotal).map(i -> ComposeSource.builder().bucket(bucket_video).object(chunkFileFolderPath + i).build()).collect(Collectors.toList());
         //源文件名称
         String filename = uploadFileParamsDto.getFilename();
         //扩展名
@@ -349,11 +362,7 @@ public class MediaFilesServiceImpl extends ServiceImpl<MediaFilesMapper, MediaFi
      * @param chunkTotal 分块文件总数
      */
     private void clearChunkFiles(String chunkFileFolderPath,int chunkTotal){
-        Iterable<DeleteObject> objects =  Stream.
-                iterate(0, i -> ++i)
-                .limit(chunkTotal)
-                .map(i -> new DeleteObject(chunkFileFolderPath+ i))
-                .collect(Collectors.toList());;
+        Iterable<DeleteObject> objects =  Stream.iterate(0, i -> ++i).limit(chunkTotal).map(i -> new DeleteObject(chunkFileFolderPath+ i)).collect(Collectors.toList());;
         RemoveObjectsArgs removeObjectsArgs = RemoveObjectsArgs.builder().bucket(bucket_video).objects(objects).build();
         Iterable<Result<DeleteError>> results = minioClient.removeObjects(removeObjectsArgs);
         //要想真正删除
@@ -414,4 +423,28 @@ public class MediaFilesServiceImpl extends ServiceImpl<MediaFilesMapper, MediaFi
     private String getChunkFileFolderPath(String fileMd5) {
         return fileMd5.substring(0, 1) + "/" + fileMd5.substring(1, 2) + "/" + fileMd5 + "/" + "chunk" + "/";
     }
+
+    //-----------------------------------整合xxlJob-准备数据----------------------------------
+
+    /**
+     * 用户上传视频成功时，如果视频是avi格式，就把该视频的数据插入到media-process表，这条视频数据就表示待处理，也就是待处理的任务
+     * @param mediaFiles 媒资文件信息
+     */
+    private void addWaitingTask(MediaFiles mediaFiles){
+        //文件名称
+        String filename = mediaFiles.getFilename();
+        //文件扩展名
+        String exension = filename.substring(filename.lastIndexOf("."));
+        //文件mimeType
+        String mimeType = getMimeType(exension);
+        //如果视频是avi格式，就把该视频的数据插入到media-process表
+        if(mimeType.equals("video/x-msvideo")){
+            MediaProcess mediaProcess = new MediaProcess();
+            BeanUtils.copyProperties(mediaFiles,mediaProcess);
+            mediaProcess.setStatus("1");//未处理
+            mediaProcess.setFailCount("0");//失败次数默认为0
+            mediaProcessMapper.insert(mediaProcess);
+        }
+    }
+
 }
