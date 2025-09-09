@@ -51,7 +51,14 @@ public abstract class MessageProcessAbstract {
             int size = messageList.size();
             System.out.println("取出待处理消息"+size+"条");
             if(size<=0){
-                return ;
+                shardTotal = 1;
+                messageList = mqMessageService.getMessageList(shardIndex, shardTotal,messageType, count);
+                //任务个数
+                size = messageList.size();
+                System.out.println("细粒度-取出待处理消息"+size+"条");
+                if(size<=0){
+                    return ;
+                }
             }
 
             //创建线程池

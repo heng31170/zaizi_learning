@@ -44,7 +44,8 @@ public class MediaFilesController {
     @ApiOperation("上传图片文件")
     @PostMapping(value = "/upload/coursefile",consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseBody
-    public UploadFileResultDto upload(@RequestPart("filedata") MultipartFile filedata) throws IOException {
+    public UploadFileResultDto upload(@RequestPart("filedata") MultipartFile filedata,
+                                      @RequestParam(value = "objectName", required = false) String objectName) throws IOException {
 
         Long companyId = 1232141425L; //机构端还没写，这个机构id先写死
         UploadFileParamsDto uploadFileParamsDto = new UploadFileParamsDto();
@@ -64,7 +65,7 @@ public class MediaFilesController {
         //从临时文件获取文件路径
         String absolutePath = tempFile.getAbsolutePath();
         //上传文件到Minio
-        UploadFileResultDto uploadFileResultDto = mediaFileService.uploadFile(companyId, uploadFileParamsDto, absolutePath);
+        UploadFileResultDto uploadFileResultDto = mediaFileService.uploadFile(companyId, uploadFileParamsDto, absolutePath, objectName);
 
         return uploadFileResultDto;
     }

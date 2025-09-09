@@ -1,6 +1,7 @@
 package com.huanf.domain;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -10,7 +11,7 @@ import java.util.Date;
 
 /**
  * @author: 35238
- * 功能: 操作mq_message_history表
+ * 功能: 操作mq_message表
  * 时间: 2024-05-27 21:35
  */
 @Data
@@ -46,6 +47,7 @@ public class MqMessage implements Serializable {
     /**
      * 执行次数
      */
+    @TableField("inform_num")
     private Integer executeNum;
 
     /**
@@ -71,6 +73,7 @@ public class MqMessage implements Serializable {
     /**
      * 最近执行时间
      */
+    @TableField("inform_date")
     private Date executeDate;
 
     /**
@@ -92,6 +95,5 @@ public class MqMessage implements Serializable {
      * 阶段4处理状态, 0:初始，1:成功
      */
     private String stageState4;
-
 
 }

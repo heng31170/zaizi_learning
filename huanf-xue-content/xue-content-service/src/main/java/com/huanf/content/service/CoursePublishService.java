@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.huanf.domain.dto.CoursePreviewDto;
 import com.huanf.domain.entity.CoursePublish;
 
+import java.io.File;
+
 /**
  * @author: 35238
  * 功能: 课程预览、课程提交审核、课程发布
@@ -29,5 +31,16 @@ public interface CoursePublishService extends IService<CoursePublish> {
      * @param courseId 课程id
      */
     void publish(Long companyId,Long courseId);
+
+    /**
+     * @description 课程静态化
+     * @param courseId  课程id
+     */
+    File generateCourseHtml(Long courseId);
+    /**
+     * @description 上传课程静态化页面
+     * @param file  静态化文件
+     */
+    void uploadCourseHtml(Long courseId, File file);
 
 }

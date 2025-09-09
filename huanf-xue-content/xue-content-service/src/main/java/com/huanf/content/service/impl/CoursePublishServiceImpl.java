@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.huanf.base.enums.CourseEnum;
 import com.huanf.base.enums.SystemExceptionEnum;
 import com.huanf.base.exception.SystemException;
+import com.huanf.content.config.MultipartSupportConfig;
+import com.huanf.content.feignclient.MediaServiceClient;
 import com.huanf.content.mapper.CourseBaseMapper;
 import com.huanf.content.mapper.CourseMarketMapper;
 import com.huanf.content.mapper.CoursePublishMapper;
@@ -24,13 +26,22 @@ import com.huanf.domain.entity.CoursePublishPre;
 import com.huanf.domain.entity.CourseTeacher;
 import com.huanf.domain.MqMessage;
 import com.huanf.service.MqMessageService;
+import freemarker.template.Configuration;
+import freemarker.template.Template;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.ui.freemarker.FreeMarkerTemplateUtils;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -67,6 +78,9 @@ public class CoursePublishServiceImpl extends ServiceImpl<CoursePublishMapper, C
 
     @Autowired
     CoursePublishMapper coursePublishMapper;
+
+    @Autowired
+    MediaServiceClient mediaServiceClient;
 
 
     //----------------------------------课程预览----------------------------------------
@@ -157,7 +171,6 @@ public class CoursePublishServiceImpl extends ServiceImpl<CoursePublishMapper, C
         CoursePublishPre coursePublishPreUpdate = coursePublishPreMapper.selectById(courseId);
         if(coursePublishPreUpdate == null){
             //添加课程预发布记录
-            coursePublishPre.setMtName("Test...");
             coursePublishPreMapper.insert(coursePublishPre);
         }else{
             coursePublishPreMapper.updateById(coursePublishPre);
@@ -214,7 +227,6 @@ public class CoursePublishServiceImpl extends ServiceImpl<CoursePublishMapper, C
         //拷贝到课程发布对象
         BeanUtils.copyProperties(coursePublishPre,coursePublish);
         coursePublish.setStatus(CourseEnum.PUBLISH_YES.getCode());
-        coursePublish.setStName("默认值");
         CoursePublish coursePublishUpdate = coursePublishMapper.selectById(courseId);
         if(coursePublishUpdate == null){
             coursePublishMapper.insert(coursePublish);
@@ -231,6 +243,67 @@ public class CoursePublishServiceImpl extends ServiceImpl<CoursePublishMapper, C
         MqMessage mqMessage = mqMessageService.addMessage("course_publish", String.valueOf(courseId), null, null);
         if(mqMessage==null){
             SystemException.cast(SystemExceptionEnum.UNKOWN_ERROR);
+        }
+    }
+
+    @Override
+    public File generateCourseHtml(Long courseId) {
+
+        Configuration configuration = new Configuration(Configuration.getVersion());
+        //最终的静态文件
+        File htmlFile = null;
+        try {
+            //拿到classpath路径
+            String classpath = this.getClass().getResource("/").getPath();
+            //指定模板的目录
+            configuration.setDirectoryForTemplateLoading(new File(classpath+"/templates/"));
+            //指定编码
+            configuration.setDefaultEncoding("utf-8");
+
+            //得到模板
+            Template template = configuration.getTemplate("course_template.html");
+            //准备数据
+            CoursePreviewDto coursePreviewInfo = this.getCoursePreviewInfo(courseId);
+            //获取任课老师
+            LambdaQueryWrapper<CourseTeacher> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(CourseTeacher::getCourseId,courseId);
+            List<CourseTeacher> teacherList = courseTeacherService.list(wrapper);
+            if (teacherList!=null) {
+                coursePreviewInfo.setTeachers(teacherList);
+            }
+            HashMap<String, Object> map = new HashMap<>();
+            map.put("model",coursePreviewInfo);
+
+            //Template template 模板, Object model 数据
+            String html = FreeMarkerTemplateUtils.processTemplateIntoString(template, map);
+            //输入流
+            InputStream inputStream = IOUtils.toInputStream(html, "utf-8");
+            htmlFile = File.createTempFile("coursepublish",".html");
+            //输出文件
+            FileOutputStream outputStream = new FileOutputStream(htmlFile);
+            //使用流将html写入文件
+            IOUtils.copy(inputStream,outputStream);
+        }catch (Exception ex){
+            System.err.println("页面静态化出现问题,课程id: "+courseId);
+            ex.printStackTrace();
+        }
+        return htmlFile;
+    }
+
+    @Override
+    public void uploadCourseHtml(Long courseId, File file) {
+        try {
+            //将file转成MultipartFile
+            MultipartFile multipartFile = MultipartSupportConfig.getMultipartFile(file);
+            //远程调用得到返回值
+            String upload = mediaServiceClient.uploadFile(multipartFile, "course/"+courseId+".html");
+            if(upload==null){
+                System.err.println("xue-content-service模块在远程调用xue-media-api模块时无响应或发生异常，已被熔断，课程id: "+courseId);
+                SystemException.cast("上传静态文件过程中存在异常");
+            }
+        }catch (Exception ex){
+            ex.printStackTrace();
+            SystemException.cast("上传静态文件过程中存在异常");
         }
     }
 }

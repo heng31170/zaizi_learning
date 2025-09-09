@@ -28,6 +28,7 @@ import io.minio.UploadObjectArgs;
 import io.minio.messages.DeleteError;
 import io.minio.messages.DeleteObject;
 import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.apache.commons.io.IOUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,13 +70,11 @@ public class MediaFilesServiceImpl extends ServiceImpl<MediaFilesMapper, MediaFi
     @Value("${minio.bucket.files}")
     private String bucket_mediafiles;
 
-
     @Override
     public MediaFiles getFileById(String mediaId) {
         MediaFiles mediaFiles = mediaFilesMapper.selectById(mediaId);
         return mediaFiles;
     }
-
 
     @Override
     public PageResult<MediaFiles> queryMediaFiels(Long companyId, PageParams pageParams, QueryMediaParamsDto queryMediaParamsDto) {
@@ -98,7 +97,7 @@ public class MediaFilesServiceImpl extends ServiceImpl<MediaFilesMapper, MediaFi
     //------------------------------------整合minio-上传图片--------------------------------------
 
     @Override
-    public UploadFileResultDto uploadFile(Long companyId, UploadFileParamsDto uploadFileParamsDto, String localFilePath) {
+    public UploadFileResultDto uploadFile(Long companyId, UploadFileParamsDto uploadFileParamsDto, String localFilePath, String objectName) {
         File file = new File(localFilePath);
         if (!file.exists()) {
             SystemException.cast("文件不存在");
@@ -114,7 +113,9 @@ public class MediaFilesServiceImpl extends ServiceImpl<MediaFilesMapper, MediaFi
         //文件的默认目录
         String defaultFolderPath = getDefaultFolderPath();
         //存储到minio的文件名，目录+文件名+后缀
-        String  objectName = defaultFolderPath + fileMd5 + extension;
+        if(StringUtils.isEmpty(objectName)){
+            objectName =  defaultFolderPath + fileMd5 + extension;
+        }
         //将文件上传到minio
         boolean result = this.addMediaFilesToMinIO(localFilePath, mimeType, bucket_mediafiles, objectName);
         if(!result) {

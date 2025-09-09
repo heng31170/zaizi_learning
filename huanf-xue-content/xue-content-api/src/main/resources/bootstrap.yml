@@ -1,4 +1,3 @@
-
 # content模块的启动类在启动的时候，就会根据这个文件去读取配置
 server:
   port: 63040
@@ -50,6 +49,52 @@ mybatis-plus:
     db-config:
       # 主键自增
       id-type: auto
+
+# 这个xxl树结构不是官方规定的，随便写都可以，只要能被XxlJobConfig类读取到属性值即可
+xxl:
+  job:
+    admin:
+      # 部署的xxl-job服务地址
+      addresses: http://localhost:8080/xxl-job-admin
+    executor:
+      # AppName执行器名称，跟我一样写就行
+      appname: xxxHandler
+      # 自定义端口，这里不跟任何地方有关联，你想是什么端口就是什么端口。不要跟xue-media-api模块的这里端口重复
+      port: 8889
+    # 这行不能省略，不然注册到执行器时，会失败，注册不了
+    accessToken: default_token
+
+
+# feign的配置
+feign:
+  hystrix:
+    enabled: true
+  circuitbreaker:
+    enabled: true
+hystrix:
+  command:
+    default:
+      execution:
+        isolation:
+          thread:
+            # 熔断超时时间
+            timeoutInMilliseconds: 1800000
+ribbon:
+  # 连接超时时间
+  ConnectTimeout: 1800000
+  # 读超时时间
+  ReadTimeout: 1800000
+  # 重试次数
+  MaxAutoRetries: 0
+  # 切换实例的重试次数
+  MaxAutoRetriesNextServer: 1
+
+# elasticsearch地址
+elasticsearch:
+  hostlist: 192.168.50.135:9200 #多个节点中间用逗号分隔
+  course:
+    index: course-publish
+    source_fields: id,name,grade,mt,st,charge,pic,price,originalPrice,teachmode,validDays,createDate
 
 
 # 日志文件配置路径

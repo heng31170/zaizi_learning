@@ -35,9 +35,10 @@ public interface MediaFilesService extends IService<MediaFiles> {
      * @param companyId 机构id
      * @param uploadFileParamsDto 上传文件信息
      * @param localFilePath 文件磁盘路径
+     * @param objectName 自定义文件磁盘路径，可不传
      * @return 文件信息
      */
-    UploadFileResultDto uploadFile(Long companyId, UploadFileParamsDto uploadFileParamsDto, String localFilePath);
+    UploadFileResultDto uploadFile(Long companyId, UploadFileParamsDto uploadFileParamsDto, String localFilePath, String objectName);
 
     /**
      * 为了让事务不失效，把MediaFilesServiceImpl的addMediaFilesToDb方法写一份到这个接口
