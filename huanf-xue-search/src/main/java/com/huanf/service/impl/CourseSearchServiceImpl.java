@@ -168,14 +168,25 @@ public class CourseSearchServiceImpl implements CourseSearchService {
 
 
     private void buildAggregation(SearchRequest request) {
+        //request.source().aggregation(AggregationBuilders
+        //        .terms("mtAgg")
+        //        .field("mtName")
+        //        .size(100)
+        //);
+        //request.source().aggregation(AggregationBuilders
+        //        .terms("stAgg")
+        //        .field("stName")
+        //        .size(100)
+        //);
+
         request.source().aggregation(AggregationBuilders
                 .terms("mtAgg")
-                .field("mtName")
+                .field("mtName.keyword")
                 .size(100)
         );
         request.source().aggregation(AggregationBuilders
                 .terms("stAgg")
-                .field("stName")
+                .field("stName.keyword")
                 .size(100)
         );
 

@@ -154,6 +154,9 @@ public class CoursePublishServiceImpl extends ServiceImpl<CoursePublishMapper, C
         //提交时间
         coursePublishPre.setCreateDate(new Date());
 
+        coursePublishPre.setMtName("Test");
+        coursePublishPre.setStName("Test");
+
         //任课老师
         LambdaQueryWrapper<CourseTeacher> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(CourseTeacher::getCourseId,courseId);

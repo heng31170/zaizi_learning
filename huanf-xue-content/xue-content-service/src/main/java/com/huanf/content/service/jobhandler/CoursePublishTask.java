@@ -1,13 +1,17 @@
 package com.huanf.content.service.jobhandler;
 
 import com.huanf.base.exception.SystemException;
+import com.huanf.content.feignclient.SearchServiceClient;
 import com.huanf.content.mapper.CoursePublishMapper;
 import com.huanf.content.service.CoursePublishService;
 import com.huanf.domain.MqMessage;
+import com.huanf.domain.entity.CoursePublish;
+import com.huanf.po.CourseIndex;
 import com.huanf.service.MessageProcessAbstract;
 import com.huanf.service.MqMessageService;
 import com.xxl.job.core.context.XxlJobHelper;
 import com.xxl.job.core.handler.annotation.XxlJob;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -30,6 +34,9 @@ public class CoursePublishTask extends MessageProcessAbstract {
     @Autowired
     MqMessageService mqMessageService;
 
+    @Autowired
+    SearchServiceClient searchServiceClient;
+
     //任务调度入口
     @XxlJob("CoursePublishJobHandler")
     public void coursePublishJobTask() {
@@ -51,7 +58,6 @@ public class CoursePublishTask extends MessageProcessAbstract {
         //课程静态化上传到minio
         generateCourseHtml(mqMessage, courseId);
 
-        //向elasticsearch写索引数据【待补充，还没学到这里，后面会补】
         saveCourseIndex(mqMessage, courseId);
 
         //向redis写缓存【待补充，还没学到这里，后面会补】
@@ -100,7 +106,17 @@ public class CoursePublishTask extends MessageProcessAbstract {
             return;
         }
 
-        //查询课程信息，调用搜索服务添加索引接口【待补充，还没学到这里，后面会补】
+        //查询课程信息，调用搜索服务添加索引接口
+        //从课程发布表查询课程信息
+        CoursePublish coursePublish = coursePublishMapper.selectById(courseId);
+
+        CourseIndex courseIndex = new CourseIndex();
+        BeanUtils.copyProperties(coursePublish,courseIndex);
+        //远程调用
+        Boolean add = searchServiceClient.add(courseIndex);
+        if(!add){
+            SystemException.cast("远程调用搜索服务添加课程索引失败");
+        }
 
         //完成本阶段的任务
         mqMessageService.completedStageTwo(taskId);

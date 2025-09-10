@@ -31,3 +31,7 @@ spring:
           uri: lb://media-api
           predicates:
             - Path=/media/**
+        - id: search-api
+          uri: lb://search-api
+          predicates:
+            - Path=/search/**
